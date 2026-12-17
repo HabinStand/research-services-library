@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { currentRole } from "@/lib/auth";
 import { readLogs, storeReady } from "@/lib/store";
+import { planText, todayLabel } from "@/lib/plan";
 
 export const dynamic = "force-dynamic";
 
@@ -21,23 +22,35 @@ export default async function Admin({ searchParams }) {
         {!storeReady && <p className="err">Storage isn&apos;t connected, so searches aren&apos;t being saved. See the README.</p>}
         {cleared && <p>All saved searches were deleted.</p>}
         <p className="sub">
-          Latest {logs.length} {logs.length === 1 ? "entry" : "entries"}, newest first (Nairobi time). Searches are stored
+          Latest {logs.length} {logs.length === 1 ? "entry" : "entries"}, newest first (Nairobi time). In the Tools column, ✓ means the person chose to proceed and ✗ means they skipped it. Searches are stored
           encrypted and are visible only here.
         </p>
         {logs.length > 0 && (
           <div className="scroll">
             <table>
               <thead>
-                <tr><th>When</th><th>Type</th><th>Search</th><th>Refinements</th><th>Suggested</th></tr>
+                <tr><th>When</th><th>Type</th><th>Search</th><th>Refinements</th><th>Tools</th><th>Final plan</th></tr>
               </thead>
               <tbody>
                 {logs.map((l, i) => (
                   <tr key={i}>
                     <td style={{ whiteSpace: "nowrap" }}>{fmt(l.t)}</td>
-                    <td>{l.type === "refine" ? "Refine" : "Search"}</td>
+                    <td>{l.type === "plan" ? "Final plan" : l.type === "refine" ? "Refine" : "Search"}</td>
                     <td>{l.q}</td>
                     <td>{(l.r || []).join(" \u2192 ")}</td>
-                    <td>{(l.picks || []).join(", ") || "No match"}</td>
+                    <td>
+                      {l.type === "plan"
+                        ? (l.steps || []).map((s) => (s.choice === "yes" ? "\u2713 " : "\u2717 ") + s.tool).join(", ")
+                        : (l.picks || []).join(", ") || "No match"}
+                    </td>
+                    <td>
+                      {l.type === "plan" && (
+                        <details>
+                          <summary>View</summary>
+                          <pre>{planText({ q: l.q, steps: l.steps || [], gap: l.gap, date: todayLabel(l.t) })}</pre>
+                        </details>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
