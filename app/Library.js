@@ -301,9 +301,8 @@ export default function Library() {
             use it yourself: contact Research Services and we&apos;ll run it for you. Not sure which tool fits? Ask us anyway.
           </p>
           <p>
-            <b>Speed</b> and <b>difficulty</b> are a rough guide to the effort involved. Self-serve tools are usually fast and
-            simple. Tools run by Research Services take longer and may involve several people. Requests with several parts
-            are slower and harder overall.
+            <b>Speed</b> and <b>difficulty</b> are a rough guide to the effort each tool involves. Requests with several parts
+            are rated slow and hard overall.
           </p>
           <p>Searches are saved privately so Research Services can improve the library. Only admins can see them.</p>
         </div>
