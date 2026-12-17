@@ -105,3 +105,15 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .tl{font-weight:700;color:var(--acc);text-decoration-thickness:2px;text-underline-offset:3px}
 .working{color:var(--mut)}
 .none{margin-top:14px}
+
+/* speed + difficulty */
+.rating{display:flex;flex-wrap:wrap;gap:8px}
+.meter{display:inline-flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--card)}
+.ml{color:var(--mut)}
+.mv{font-weight:600}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.lv0 .dots i:nth-child(-n+1),.lv1 .dots i:nth-child(-n+2),.lv2 .dots i{background:var(--acc)}
+.overall{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 18px;padding:12px 16px;border-radius:12px;background:var(--soft);max-width:880px}
+.ol{font-weight:600}
+.overall .meter{font-size:15px;padding:5px 12px}
