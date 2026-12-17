@@ -246,6 +246,14 @@ export default function Library() {
                             </p>
                             <Tags x={x} />
                             <Rating r={rateTool(x)} />
+                            {s.alt && byName(s.alt) && (
+                              <p className="alt">
+                                <span>Also consider</span>{" "}
+                                <a href={byName(s.alt).u} target="_blank" rel="noopener noreferrer">{s.alt}</a>
+                                {s.why ? ` ${s.why}` : ""}
+                                {byName(s.alt).a === "rs" ? " (via Research Services)" : ""}.
+                              </p>
+                            )}
                             <p className="ask">
                               {x.d}{x.a === "rs" ? " You can\u2019t use this yourself: contact Research Services and we\u2019ll run it for you." : ""}
                             </p>
