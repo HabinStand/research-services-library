@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { TOOLS, keywordSearch, byName } from "@/lib/tools";
+import { TOOLS, keywordSearch, byName, rateTool, ratePlan, SPEED, DIFFICULTY } from "@/lib/tools";
 
 const EXAMPLES = [
   "Find quotes of MPs backing new gas",
@@ -30,6 +30,26 @@ function Tags({ x, kind }) {
       {x.a === "rs" ? <span className="tg rs">Via Research Services</span> : <span className="tg">Self-serve</span>}
       {x.st && <span className="tg st">{x.st}</span>}
       {kind && <span className="tg">{x.k === "rs" ? "Built by Research Services" : "Third-party"}</span>}
+    </div>
+  );
+}
+
+function Meter({ label, words, level }) {
+  return (
+    <span className={"meter lv" + level} title={label + ": " + words[level]}>
+      <span className="ml">{label}</span>
+      <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+      <span className="mv">{words[level]}</span>
+    </span>
+  );
+}
+
+function Rating({ r }) {
+  if (!r) return null;
+  return (
+    <div className="rating">
+      <Meter label="Speed" words={SPEED} level={r.speed} />
+      <Meter label="Difficulty" words={DIFFICULTY} level={r.diff} />
     </div>
   );
 }
@@ -146,6 +166,12 @@ export default function Library() {
               <>
                 {plan.summary && <p className="msg">{plan.summary}</p>}
                 {steps.length > 0 && (
+                  <div className="overall">
+                    <span className="ol">{steps.length > 1 ? `Overall, for this ${steps.length}-part request` : "Overall"}</span>
+                    <Rating r={ratePlan(steps.map((s) => byName(s.tool)))} />
+                  </div>
+                )}
+                {steps.length > 0 && (
                   <ol className="steps">
                     {steps.map((s, i) => {
                       const x = byName(s.tool);
@@ -157,6 +183,7 @@ export default function Library() {
                               To <b>{s.part}</b>, use <a href={x.u} target="_blank" rel="noopener noreferrer" className="tl">{x.n}</a> to {s.action}.
                             </p>
                             <Tags x={x} />
+                            <Rating r={rateTool(x)} />
                             <p className="ask">
                               {x.d}{x.a === "rs" ? " You can\u2019t use this yourself: contact Research Services and we\u2019ll run it for you." : ""}
                             </p>
@@ -190,6 +217,7 @@ export default function Library() {
                           <h3>{x.n}</h3>
                           <p className="d">{x.d}</p>
                           <Tags x={x} />
+                          <Rating r={rateTool(x)} />
                           <Go x={x} />
                         </article>
                       );
@@ -235,6 +263,7 @@ export default function Library() {
                 <h3><a href={x.u} target="_blank" rel="noopener noreferrer">{x.n}</a></h3>
                 <p className="d">{x.d}</p>
                 <Tags x={x} kind />
+                <Rating r={rateTool(x)} />
                 <dl><dt>Subscription</dt><dd>{x.s}</dd></dl>
                 <ul>{x.uses.map((u) => <li key={u}>{u}</li>)}</ul>
                 <Go x={x} />
@@ -249,6 +278,11 @@ export default function Library() {
           <p>
             <b>Self-serve</b> means your team can use the tool directly. <b>Via Research Services</b> means you can&apos;t
             use it yourself: contact Research Services and we&apos;ll run it for you. Not sure which tool fits? Ask us anyway.
+          </p>
+          <p>
+            <b>Speed</b> and <b>difficulty</b> are a rough guide to the effort involved. Self-serve tools are usually fast and
+            simple. Tools run by Research Services take longer and may involve several people. Requests with several parts
+            are slower and harder overall.
           </p>
           <p>Searches are saved privately so Research Services can improve the library. Only admins can see them.</p>
         </div>
