@@ -127,6 +127,19 @@ export default function Library() {
     ask(active, [...refs, extra]);
   }
 
+  function reset() {
+    if (busy) return;
+    setQ("");
+    setActive("");
+    setPlan(null);
+    setHits([]);
+    setRefs([]);
+    setRq("");
+    setErr("");
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setTimeout(() => document.getElementById("q")?.focus(), 0);
+  }
+
   const steps = plan?.steps || [];
 
   return (
@@ -134,6 +147,7 @@ export default function Library() {
       <header className="band">
         <div className="wrap">
           <div className="top">
+            {active && <button type="button" onClick={reset} disabled={busy}>New request</button>}
             <form method="post" action="/api/logout"><button type="submit">Sign out</button></form>
           </div>
           <h1>Research tools library</h1>
@@ -157,7 +171,10 @@ export default function Library() {
       {active && (
         <section className="band" id="res" ref={resRef}>
           <div className="wrap">
-            <h2>{refs.length ? "Your revised plan" : "Your plan"}</h2>
+            <div className="rh">
+              <h2>{refs.length ? "Your revised plan" : "Your plan"}</h2>
+              <button type="button" className="btn new" onClick={reset} disabled={busy}>New request</button>
+            </div>
             <p className="sub">For &ldquo;{active}&rdquo;</p>
 
             {busy && !plan && <p className="msg working">Working out which tools fit each part of your request&hellip;</p>}
