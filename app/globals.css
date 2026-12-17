@@ -93,3 +93,15 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vert
 th{font-size:13px;color:var(--mut);font-weight:600}
 .danger{background:light-dark(#b3261e,#ff8a80);color:light-dark(#fff,#0c1419)}
 @media(max-width:600px){table{font-size:13px}}
+
+/* plan steps */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px;max-width:880px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;border:2px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--card)}
+.step:first-child{border-color:var(--acc);background:var(--soft)}
+.num{width:40px;height:40px;border-radius:50%;background:var(--acc);color:light-dark(#fff,#0c1419);display:grid;place-items:center;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:22px}
+.step .body{display:flex;flex-direction:column;gap:8px}
+.line{margin:0;font-size:19px;line-height:1.4}
+.line b{font-weight:600}
+.tl{font-weight:700;color:var(--acc);text-decoration-thickness:2px;text-underline-offset:3px}
+.working{color:var(--mut)}
+.none{margin-top:14px}
