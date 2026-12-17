@@ -196,7 +196,7 @@ export default function Library() {
             <form method="post" action="/api/logout"><button type="submit">Sign out</button></form>
           </div>
           <h1>Research tools and services planner</h1>
-          <p>Search for tools available via Research Services that might be able to help you meet your research needs!</p>
+          <p>Find tools and services that can help you meet your research needs, and get help planning how to use them!</p>
           <form className="sb" role="search" onSubmit={(e) => { e.preventDefault(); search(q); }}>
             <input
               id="q" type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)}
