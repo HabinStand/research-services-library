@@ -152,3 +152,8 @@ th{font-size:13px;color:var(--mut);font-weight:600}
   .final{border:0;background:#fff;padding:0}
   .final pre{border:0;background:#fff;font-size:12pt;color:#000}
 }
+
+/* also consider */
+.alt{margin:0;font-size:15px;padding:8px 12px;border-left:3px solid var(--acc);background:var(--soft);border-radius:0 8px 8px 0}
+.alt span{font-weight:600}
+.alt a{color:var(--acc);font-weight:600}
