@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { TOOLS, keywordSearch, byName, rateTool, ratePlan, SPEED, DIFFICULTY } from "@/lib/tools";
+import { planText, todayLabel } from "@/lib/plan";
 
 const EXAMPLES = [
   "Find quotes of MPs backing new gas",
@@ -79,6 +80,9 @@ export default function Library() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [filter, setFilter] = useState("all");
+  const [choices, setChoices] = useState([]);
+  const [final, setFinal] = useState("");
+  const [copied, setCopied] = useState(false);
   const resRef = useRef(null);
 
   const scroll = () =>
@@ -102,6 +106,8 @@ export default function Library() {
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Something went wrong.");
       setPlan(data);
+      setChoices([]);
+      setFinal("");
       setRefs(nextRefs);
       setRq("");
     } catch (e) {
@@ -117,6 +123,8 @@ export default function Library() {
     setQ(query);
     setActive(query);
     setPlan(null);
+    setChoices([]);
+    setFinal("");
     setRefs([]);
     setRq("");
     setHits(keywordSearch(query));
@@ -140,11 +148,44 @@ export default function Library() {
     setRefs([]);
     setRq("");
     setErr("");
+    setChoices([]);
+    setFinal("");
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     setTimeout(() => document.getElementById("q")?.focus(), 0);
   }
 
   const steps = plan?.steps || [];
+  const decided = steps.length > 0 && steps.every((_, i) => choices[i]);
+
+  function choose(i, c) {
+    const next = [...choices];
+    next[i] = next[i] === c ? undefined : c;
+    setChoices(next);
+    setFinal("");
+  }
+
+  function makeFinal() {
+    if (!decided) return;
+    const chosen = steps.map((s, i) => ({ ...s, choice: choices[i] }));
+    const text = planText({ q: active, steps: chosen, gap: plan.gap, date: todayLabel() });
+    setFinal(text);
+    setCopied(false);
+    requestAnimationFrame(() => document.getElementById("final")?.scrollIntoView({ block: "start", behavior: "smooth" }));
+    fetch("/api/decision", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ q: active, r: refs, steps: chosen, gap: plan.gap }),
+    }).catch(() => {});
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(final);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   return (
     <>
@@ -197,7 +238,7 @@ export default function Library() {
                     {steps.map((s, i) => {
                       const x = byName(s.tool);
                       return (
-                        <li key={i} className="step">
+                        <li key={i} className={"step" + (choices[i] ? " " + choices[i] : "")}>
                           <div className="num" aria-hidden="true">{i + 1}</div>
                           <div className="body">
                             <p className="line">
@@ -208,6 +249,10 @@ export default function Library() {
                             <p className="ask">
                               {x.d}{x.a === "rs" ? " You can\u2019t use this yourself: contact Research Services and we\u2019ll run it for you." : ""}
                             </p>
+                            <div className="choice" role="group" aria-label={`Step ${i + 1}: proceed or skip`}>
+                              <button type="button" className="tick" aria-pressed={choices[i] === "yes"} onClick={() => choose(i, "yes")}>&#10003; Proceed</button>
+                              <button type="button" className="cross" aria-pressed={choices[i] === "no"} onClick={() => choose(i, "no")}>&#10007; Skip</button>
+                            </div>
                           </div>
                         </li>
                       );
@@ -220,6 +265,31 @@ export default function Library() {
                       <b>Not covered by our tools: </b>
                       {plan.gap || "none of our tools is an obvious fit."} Contact Research Services and we&apos;ll help you work out the best approach.
                     </p>
+                  </div>
+                )}
+                {steps.length > 0 && (
+                  <div className="decide">
+                    <p>
+                      {decided
+                        ? "All steps decided."
+                        : `Tick or cross each step (${choices.filter(Boolean).length} of ${steps.length} done), then create your plan.`}
+                    </p>
+                    <button type="button" className="btn go-btn" onClick={makeFinal} disabled={!decided}>
+                      {final ? "Update my plan" : "Create my plan"}
+                    </button>
+                  </div>
+                )}
+                {final && (
+                  <div className="final" id="final">
+                    <div className="fh">
+                      <h3>Your final plan</h3>
+                      <div className="fb">
+                        <button type="button" className="btn" onClick={copy}>{copied ? "Copied" : "Copy text"}</button>
+                        <button type="button" className="btn ghost" onClick={() => window.print()}>Print</button>
+                      </div>
+                    </div>
+                    <pre>{final}</pre>
+                    <p className="note">Paste it into an email, Slack or a doc to share it. Your choices are saved privately for Research Services.</p>
                   </div>
                 )}
               </>
