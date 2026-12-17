@@ -1,7 +1,7 @@
 import "./globals.css";
 
 export const metadata = {
-  title: "Research tools library",
+  title: "Research tools and services planner",
   robots: { index: false, follow: false },
 };
 
