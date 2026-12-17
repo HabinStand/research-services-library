@@ -9,7 +9,7 @@ export default async function Login({ searchParams }) {
   return (
     <main className="gate">
       <form method="post" action="/api/login">
-        <h1>Research tools library</h1>
+        <h1>Research tools and services planner</h1>
         <p>Enter the password Research Services shared with you.</p>
         <label htmlFor="password" style={{ fontWeight: 600 }}>Password</label>
         <input id="password" name="password" type="password" autoComplete="current-password" required autoFocus />
