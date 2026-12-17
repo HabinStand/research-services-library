@@ -34,11 +34,15 @@ function Tags({ x, kind }) {
   );
 }
 
-function Meter({ label, words, level }) {
+// Traffic light: level 0 (Fast / Simple) is green, 1 amber, 2 red.
+// Speed fills more dots the faster it is; difficulty fills more dots the harder it is.
+function Meter({ label, words, level, fill }) {
   return (
-    <span className={"meter lv" + level} title={label + ": " + words[level]}>
+    <span className={"meter c" + level} title={label + ": " + words[level]}>
       <span className="ml">{label}</span>
-      <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+      <span className="dots" aria-hidden="true">
+        {[0, 1, 2].map((i) => <i key={i} className={i < fill ? "on" : undefined} />)}
+      </span>
       <span className="mv">{words[level]}</span>
     </span>
   );
@@ -48,8 +52,8 @@ function Rating({ r }) {
   if (!r) return null;
   return (
     <div className="rating">
-      <Meter label="Speed" words={SPEED} level={r.speed} />
-      <Meter label="Difficulty" words={DIFFICULTY} level={r.diff} />
+      <Meter label="Speed" words={SPEED} level={r.speed} fill={3 - r.speed} />
+      <Meter label="Difficulty" words={DIFFICULTY} level={r.diff} fill={r.diff + 1} />
     </div>
   );
 }
