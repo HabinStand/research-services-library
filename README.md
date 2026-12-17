@@ -1,4 +1,4 @@
-# Research tools library
+# Research tools and services planner
 
 A private web app where colleagues describe a research need and get suggested Research Services tools. It has three parts:
 
