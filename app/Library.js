@@ -195,7 +195,7 @@ export default function Library() {
             {active && <button type="button" onClick={reset} disabled={busy}>New request</button>}
             <form method="post" action="/api/logout"><button type="submit">Sign out</button></form>
           </div>
-          <h1>Research tools library</h1>
+          <h1>Research tools and services planner</h1>
           <p>Search for tools available via Research Services that might be able to help you meet your research needs!</p>
           <form className="sb" role="search" onSubmit={(e) => { e.preventDefault(); search(q); }}>
             <input
