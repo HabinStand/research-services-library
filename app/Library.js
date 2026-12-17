@@ -48,9 +48,9 @@ function Go({ x }) {
 export default function Library() {
   const [q, setQ] = useState("");
   const [active, setActive] = useState("");
+  const [plan, setPlan] = useState(null);
   const [hits, setHits] = useState([]);
   const [refs, setRefs] = useState([]);
-  const [ai, setAi] = useState(null);
   const [rq, setRq] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -65,52 +65,49 @@ export default function Library() {
       })
     );
 
-  function search(text) {
-    const query = text.trim();
-    if (!query) return;
-    setQ(query);
-    setActive(query);
-    setHits(keywordSearch(query));
-    setRefs([]);
-    setAi(null);
-    setErr("");
-    setRq("");
-    scroll();
-    fetch("/api/log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ q: query }) })
-      .then((r) => { if (r.status === 401) location.href = "/login"; })
-      .catch(() => {});
-  }
-
-  async function refine(e) {
-    e.preventDefault();
-    const extra = rq.trim();
-    if (!extra || busy) return;
-    const nextRefs = [...refs, extra];
-    const shown = [...new Set([...hits.map((h) => h.name), ...(ai?.picks || []).map((p) => p.name)])];
+  async function ask(query, nextRefs) {
     setBusy(true);
     setErr("");
     try {
       const r = await fetch("/api/refine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ q: active, refinements: nextRefs, shown }),
+        body: JSON.stringify({ q: query, refinements: nextRefs, shown: (plan?.steps || []).map((s) => s.tool) }),
       });
       if (r.status === 401) { location.href = "/login"; return; }
       const data = await r.json();
       if (!r.ok) throw new Error(data.error || "Something went wrong.");
+      setPlan(data);
       setRefs(nextRefs);
-      setAi(data);
       setRq("");
-    } catch (e2) {
-      setErr(e2.message);
+    } catch (e) {
+      setErr(e.message);
     } finally {
       setBusy(false);
     }
   }
 
-  const picks = ai
-    ? ai.picks.map((p) => ({ x: byName(p.name), reason: p.reason }))
-    : hits.map((h) => ({ x: byName(h.name), hit: h.hit }));
+  function search(text) {
+    const query = text.trim();
+    if (!query || busy) return;
+    setQ(query);
+    setActive(query);
+    setPlan(null);
+    setRefs([]);
+    setRq("");
+    setHits(keywordSearch(query));
+    scroll();
+    ask(query, []);
+  }
+
+  function refine(e) {
+    e.preventDefault();
+    const extra = rq.trim();
+    if (!extra || busy) return;
+    ask(active, [...refs, extra]);
+  }
+
+  const steps = plan?.steps || [];
 
   return (
     <>
@@ -126,7 +123,7 @@ export default function Library() {
               id="q" type="search" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)}
               placeholder="e.g. find quotes of MPs backing new gas" aria-label="Describe what you need" maxLength={500}
             />
-            <button className="btn" type="submit">Suggest</button>
+            <button className="btn" type="submit" disabled={busy}>Suggest</button>
           </form>
           <div className="ex">
             <span>Try:</span>
@@ -140,40 +137,73 @@ export default function Library() {
       {active && (
         <section className="band" id="res" ref={resRef}>
           <div className="wrap">
-            <h2>{ai ? "Refined suggestions" : picks.length ? (picks.length === 1 ? "Our suggestion" : "Our suggestions") : "No clear match"}</h2>
-            <p className="sub">For &ldquo;{active}&rdquo;{picks.length ? ", best match first." : ""}</p>
-            {ai?.message && <p className="msg">{ai.message}</p>}
+            <h2>{refs.length ? "Your revised plan" : "Your plan"}</h2>
+            <p className="sub">For &ldquo;{active}&rdquo;</p>
 
-            {picks.length ? (
-              <div className="picks">
-                {picks.map(({ x, hit, reason }, i) => (
-                  <article key={x.n} className={"pick" + (i ? "" : " first")}>
-                    <div className="rk">{i ? "Also worth a look" : "Best match"}</div>
-                    <h3>{x.n}</h3>
-                    <p className="d">{x.d}</p>
-                    <Tags x={x} />
-                    {reason && <p className="reason">{reason}</p>}
-                    {hit && (
-                      <div className="why">
-                        Matched on: {hit.map((h, j) => (<span key={h}>{j ? ", " : ""}<b>{h}</b></span>))}
-                      </div>
-                    )}
-                    <Go x={x} />
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="none">
-                <p>
-                  None of our tools is an obvious fit. Use Refine below to explain more about what you need, or contact
-                  Research Services and we&apos;ll help you work out the best approach.
-                </p>
-              </div>
+            {busy && !plan && <p className="msg working">Working out which tools fit each part of your request&hellip;</p>}
+
+            {plan && (
+              <>
+                {plan.summary && <p className="msg">{plan.summary}</p>}
+                {steps.length > 0 && (
+                  <ol className="steps">
+                    {steps.map((s, i) => {
+                      const x = byName(s.tool);
+                      return (
+                        <li key={i} className="step">
+                          <div className="num" aria-hidden="true">{i + 1}</div>
+                          <div className="body">
+                            <p className="line">
+                              To <b>{s.part}</b>, use <a href={x.u} target="_blank" rel="noopener noreferrer" className="tl">{x.n}</a> to {s.action}.
+                            </p>
+                            <Tags x={x} />
+                            <p className="ask">
+                              {x.d}{x.a === "rs" ? " You can\u2019t use this yourself: contact Research Services and we\u2019ll run it for you." : ""}
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                )}
+                {(plan.gap || !steps.length) && (
+                  <div className="none">
+                    <p>
+                      <b>Not covered by our tools: </b>
+                      {plan.gap || "none of our tools is an obvious fit."} Contact Research Services and we&apos;ll help you work out the best approach.
+                    </p>
+                  </div>
+                )}
+              </>
+            )}
+
+            {!plan && !busy && err && (
+              <>
+                <p className="err">{err} Here are quick keyword matches instead.</p>
+                {hits.length ? (
+                  <div className="picks">
+                    {hits.map((h, i) => {
+                      const x = byName(h.name);
+                      return (
+                        <article key={x.n} className={"pick" + (i ? "" : " first")}>
+                          <div className="rk">{i ? "Also worth a look" : "Best match"}</div>
+                          <h3>{x.n}</h3>
+                          <p className="d">{x.d}</p>
+                          <Tags x={x} />
+                          <Go x={x} />
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="none"><p>No keyword matches either. Contact Research Services and we&apos;ll help.</p></div>
+                )}
+              </>
             )}
 
             <div className="refine">
               <h3>Not quite right? Refine</h3>
-              <p>Tell us what&apos;s missing or what you&apos;re really after, and Claude will look again across the whole library.</p>
+              <p>Tell us what&apos;s missing or what you&apos;re really after, and Claude will rework the plan.</p>
               {refs.length > 0 && (
                 <ol className="trail">{refs.map((r, i) => <li key={i}>{r}</li>)}</ol>
               )}
@@ -184,8 +214,8 @@ export default function Library() {
                 />
                 <button className="btn" type="submit" disabled={busy}>{busy ? "Thinking\u2026" : "Refine"}</button>
               </form>
-              {err && <p className="err">{err}</p>}
-              <p className="note">Refine sends your search and refinements to Claude (Anthropic) to suggest tools.</p>
+              {plan && err && <p className="err">{err}</p>}
+              <p className="note">Plans are made by Claude (Anthropic) from your search and any refinements.</p>
             </div>
           </div>
         </section>
