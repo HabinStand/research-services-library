@@ -117,3 +117,9 @@ th{font-size:13px;color:var(--mut);font-weight:600}
 .overall{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 18px;padding:12px 16px;border-radius:12px;background:var(--soft);max-width:880px}
 .ol{font-weight:600}
 .overall .meter{font-size:15px;padding:5px 12px}
+
+/* new request */
+.top{gap:16px}
+.rh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.rh h2{margin:0}
+.btn.new{background:var(--ink);color:var(--bg)}
